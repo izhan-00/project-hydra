@@ -1,0 +1,629 @@
+bash
+
+cat > /mnt/user-data/outputs/reela-hbd.html << 'HTMLEOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>REELA — Birthday Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Space+Grotesk:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{--ink:#080808;--paper:#f4f0eb;--off:#f9f6f1;--red:#b03030;--gold:#b8935a;--silver:#888;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{background:var(--ink);color:var(--paper);font-family:'Space Grotesk',sans-serif;font-weight:300;}
+
+/* GRAIN */
+#grain{position:fixed;inset:0;pointer-events:none;z-index:9990;opacity:.4;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");}
+
+/* ══ LOADER ══ */
+#loader{position:fixed;inset:0;z-index:10000;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:transform .9s cubic-bezier(.77,0,.18,1),opacity .7s ease;}
+#loader.out{transform:translateY(-100%);opacity:0;pointer-events:none;}
+.ld-wrap{position:relative;line-height:.85;overflow:hidden;}
+.ld-ghost{font-family:'Bebas Neue',sans-serif;font-size:clamp(5rem,22vw,16rem);color:transparent;-webkit-text-stroke:1px rgba(244,240,235,.1);display:block;animation:ldUp 1s cubic-bezier(.16,1,.3,1) both .3s;}
+.ld-fill{font-family:'Bebas Neue',sans-serif;font-size:clamp(5rem,22vw,16rem);color:var(--paper);position:absolute;inset:0;clip-path:inset(0 100% 0 0);animation:ldFill 1.4s cubic-bezier(.77,0,.18,1) both .6s;}
+@keyframes ldUp{from{opacity:0;transform:translateY(50px);}to{opacity:1;transform:translateY(0);}}
+@keyframes ldFill{to{clip-path:inset(0 0% 0 0);}}
+.ld-line{width:0;height:1px;background:var(--red);animation:ldLine .8s ease both 1.3s;margin:.7rem 0;}
+@keyframes ldLine{to{width:min(260px,55vw);}}
+.ld-sub{font-size:.58rem;letter-spacing:.5em;text-transform:uppercase;color:var(--silver);opacity:0;animation:fadeUp .6s ease both 1.7s;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ══ ENTRY ══ */
+#entry{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity 1s ease,transform 1s cubic-bezier(.77,0,.18,1);}
+#entry.out{opacity:0;transform:scale(1.04);pointer-events:none;}
+.e-pre{font-size:.58rem;letter-spacing:.6em;text-transform:uppercase;color:var(--red);opacity:0;animation:fadeUp .6s ease both .3s;margin-bottom:.5rem;}
+.e-name{font-family:'Bebas Neue',sans-serif;font-size:clamp(5rem,24vw,18rem);line-height:.85;color:var(--paper);display:flex;}
+.e-name span{opacity:0;transform:translateY(60px);display:inline-block;}
+.e-sub{font-size:clamp(.55rem,1.3vw,.72rem);letter-spacing:.3em;text-transform:uppercase;color:var(--silver);margin-top:1rem;opacity:0;animation:fadeUp .6s ease both 1.5s;}
+.e-tap{margin-top:2.5rem;font-size:.56rem;letter-spacing:.5em;text-transform:uppercase;color:rgba(244,240,235,.22);opacity:0;animation:fadeUp .5s ease both 2s,eBlink 2s ease-in-out infinite 2.2s;padding:.7rem 2rem;border:1px solid rgba(244,240,235,.1);}
+@keyframes eBlink{0%,100%{opacity:.22;}50%{opacity:.75;}}
+.e-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.edot{position:absolute;border-radius:50%;animation:edotUp linear infinite;opacity:0;}
+@keyframes edotUp{0%{transform:translateY(110vh);opacity:0;}10%{opacity:.6;}90%{opacity:.2;}100%{transform:translateY(-10vh) translateX(var(--dx));opacity:0;}}
+
+/* ══ SCENES ══ */
+#scenes{position:fixed;inset:0;overflow:hidden;}
+.sc{position:absolute;inset:0;opacity:0;transform:translateY(100%);transition:transform .85s cubic-bezier(.77,0,.18,1),opacity .7s ease;overflow:hidden;pointer-events:none;}
+.sc.prev{transform:translateY(-100%);opacity:0;}
+.sc.active{transform:translateY(0);opacity:1;pointer-events:all;}
+
+/* DOTS */
+#dots{position:fixed;right:1.2rem;top:50%;transform:translateY(-50%);z-index:500;display:flex;flex-direction:column;gap:9px;}
+.dot{width:4px;height:4px;border-radius:50%;background:rgba(244,240,235,.18);transition:all .4s;cursor:pointer;}
+.dot.on{background:var(--paper);height:18px;border-radius:2px;}
+
+/* SWIPE HINT */
+#shint{position:fixed;bottom:1.8rem;left:50%;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;align-items:center;gap:5px;opacity:0;transition:opacity .5s;pointer-events:none;}
+#shint.show{opacity:1;}
+.sh-txt{font-size:.48rem;letter-spacing:.4em;text-transform:uppercase;color:rgba(244,240,235,.22);}
+.sh-line{width:1px;height:32px;background:linear-gradient(to bottom,transparent,var(--red));animation:shLine 1.8s ease-in-out infinite;}
+@keyframes shLine{0%,100%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}}
+
+/* scene-in */
+.sc.active .a0{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both 0s;}
+.sc.active .a1{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .1s;}
+.sc.active .a2{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .22s;}
+.sc.active .a3{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .35s;}
+.sc.active .a4{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .48s;}
+.sc.active .a5{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .62s;}
+.sc.active .a6{animation:fadeUp .8s cubic-bezier(.16,1,.3,1) both .78s;}
+
+/* ══ S0 COVER ══ */
+#s0{background:var(--ink);}
+.s0g{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;}
+.s0l{border-right:1px solid rgba(244,240,235,.07);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(1.5rem,5vw,5rem);position:relative;overflow:hidden;}
+.s0bg{font-family:'Bebas Neue',sans-serif;font-size:clamp(10rem,32vw,28rem);color:transparent;-webkit-text-stroke:1px rgba(244,240,235,.04);position:absolute;left:-2vw;bottom:-3vh;line-height:.8;pointer-events:none;}
+.s0-issue{font-size:.56rem;letter-spacing:.5em;text-transform:uppercase;color:var(--red);margin-bottom:.8rem;}
+.s0-name{font-family:'Playfair Display',serif;font-size:clamp(3rem,8vw,7rem);font-style:italic;font-weight:400;line-height:.95;color:var(--paper);}
+.s0-sub{font-size:clamp(.58rem,1.3vw,.75rem);letter-spacing:.22em;text-transform:uppercase;color:var(--silver);line-height:2.3;margin-top:.8rem;}
+.s0r{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(1.5rem,5vw,5rem);}
+.s0-date{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,6vw,5rem);color:var(--paper);line-height:.9;}
+.s0-rline{width:100%;height:1px;background:var(--red);margin:.6rem 0;transform:scaleX(0);transform-origin:left;}
+.sc.active .s0-rline{animation:lineEx .8s cubic-bezier(.77,0,.18,1) both .4s;}
+@keyframes lineEx{to{transform:scaleX(1);}}
+.s0-rows{display:flex;flex-direction:column;gap:.75rem;}
+.s0-row{display:flex;gap:1rem;align-items:baseline;border-bottom:1px solid rgba(244,240,235,.05);padding-bottom:.55rem;}
+.s0-lbl{font-size:.46rem;letter-spacing:.4em;text-transform:uppercase;color:var(--red);min-width:52px;}
+.s0-val{font-size:.66rem;color:var(--silver);}
+.s0-hint{font-size:.48rem;letter-spacing:.4em;text-transform:uppercase;color:rgba(244,240,235,.18);animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:.18;}50%{opacity:.7;}}
+
+/* mobile cover */
+@media(max-width:700px){
+  .s0g{grid-template-columns:1fr;}
+  .s0r{display:none;}
+  .s0l{justify-content:center;border-right:none;}
+  .s0bg{font-size:60vw;}
+  .s0-name{font-size:clamp(3.5rem,14vw,6rem);}
+}
+
+/* ══ S1 MESSAGE ══ */
+#s1{background:var(--off);}
+.s1g{position:absolute;inset:0;display:grid;grid-template-columns:42% 58%;}
+.s1l{background:var(--ink);display:flex;flex-direction:column;justify-content:center;padding:clamp(1.5rem,5vw,4.5rem);position:relative;overflow:hidden;}
+.s1bg{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,12vw,10rem);color:transparent;-webkit-text-stroke:1px rgba(244,240,235,.05);position:absolute;bottom:-1rem;left:-1rem;line-height:.8;pointer-events:none;}
+.s1-tag{font-size:.5rem;letter-spacing:.5em;text-transform:uppercase;color:var(--red);margin-bottom:1.4rem;position:relative;z-index:1;}
+.s1-head{font-family:'Playfair Display',serif;font-size:clamp(1.2rem,3vw,2.3rem);font-style:italic;color:var(--paper);line-height:1.3;position:relative;z-index:1;}
+.s1r{display:flex;flex-direction:column;justify-content:center;padding:clamp(1.2rem,4vw,4rem);gap:1.2rem;overflow-y:auto;}
+.s1-blk{padding-bottom:1.1rem;border-bottom:1px solid rgba(10,10,10,.08);}
+.s1-blk:last-of-type{border:none;padding:0;}
+.s1-body{font-size:clamp(.8rem,1.6vw,.96rem);color:rgba(10,10,10,.7);line-height:1.95;font-weight:300;}
+.s1-body em{font-family:'Playfair Display',serif;font-style:italic;color:var(--ink);font-size:1.08em;}
+.s1-sign{font-family:'Playfair Display',serif;font-size:.8rem;font-style:italic;color:var(--silver);}
+@media(max-width:700px){
+  .s1g{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+  .s1l{min-height:36vh;}
+  .s1r{overflow-y:auto;max-height:64vh;}
+}
+
+/* ══ S2 MEMORIES ══ */
+#s2{background:var(--ink);}
+.s2w{position:absolute;inset:0;display:flex;flex-direction:column;padding:clamp(1.2rem,3.5vw,3.5rem);overflow:hidden;}
+.s2-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(244,240,235,.09);padding-bottom:.8rem;margin-bottom:clamp(1rem,2.5vh,2rem);flex-shrink:0;}
+.s2-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.4rem,4vw,3rem);letter-spacing:.04em;}
+.s2-sub{font-size:.48rem;letter-spacing:.35em;text-transform:uppercase;color:var(--silver);}
+.mem-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.8rem,2vw,1.2rem);flex:1;overflow:hidden;}
+@media(max-width:600px){.mem-grid{grid-template-columns:1fr;overflow-y:auto;}}
+.mem-card{border:1px solid rgba(244,240,235,.08);border-radius:4px;padding:clamp(1rem,2.5vw,2rem);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;background:rgba(244,240,235,.02);transition:background .4s,border-color .4s;}
+.mem-card:hover,.mem-card:active{background:rgba(244,240,235,.04);border-color:rgba(176,48,48,.35);}
+.mem-card::before{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--red);transition:width .6s cubic-bezier(.77,0,.18,1);}
+.mem-card:hover::before,.mem-card:active::before{width:100%;}
+.mem-num{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,8vw,6rem);color:rgba(244,240,235,.04);line-height:1;position:absolute;top:.5rem;right:.8rem;pointer-events:none;}
+.mem-icon{font-size:clamp(1.5rem,3.5vw,2.2rem);margin-bottom:clamp(.6rem,1.5vh,1rem);}
+.mem-headline{font-family:'Playfair Display',serif;font-size:clamp(.9rem,2vw,1.25rem);font-style:italic;color:var(--paper);line-height:1.3;margin-bottom:clamp(.5rem,1.2vh,.8rem);position:relative;z-index:1;}
+.mem-body{font-size:clamp(.7rem,1.4vw,.82rem);color:rgba(244,240,235,.45);line-height:1.75;font-weight:300;position:relative;z-index:1;}
+.mem-tag{margin-top:clamp(.6rem,1.5vh,1rem);font-size:.46rem;letter-spacing:.4em;text-transform:uppercase;color:var(--red);opacity:.7;}
+
+/* ══ S3 LOOKBOOK ══ */
+#s3{background:rgba(8,8,8,1);}
+.s3w{position:absolute;inset:0;display:flex;flex-direction:column;padding:clamp(1.2rem,3.5vw,3.5rem);}
+.s3-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(244,240,235,.09);padding-bottom:.8rem;margin-bottom:1.2rem;flex-shrink:0;}
+.s3-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.4rem,4vw,3rem);letter-spacing:.04em;}
+.s3-hint{font-size:.48rem;letter-spacing:.35em;text-transform:uppercase;color:var(--silver);}
+.lbg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1px;flex:1;background:rgba(244,240,235,.06);overflow:hidden;border-radius:3px;}
+@media(max-width:700px){.lbg{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);}}
+.lbc{background:var(--ink);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(.8rem,2.5vw,1.8rem);cursor:pointer;position:relative;overflow:hidden;transition:background .5s;-webkit-tap-highlight-color:transparent;}
+.lbc::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:var(--red);transition:width .5s cubic-bezier(.77,0,.18,1);}
+.lbc:hover::after,.lbc:active::after{width:100%;}
+.lbc:nth-child(1){--c:rgba(180,60,60,.14);}.lbc:nth-child(2){--c:rgba(20,30,70,.6);}
+.lbc:nth-child(3){--c:rgba(70,50,100,.2);}.lbc:nth-child(4){--c:rgba(140,100,40,.15);}
+.lbc:nth-child(5){--c:rgba(15,70,70,.38);}.lbc:nth-child(6){--c:rgba(90,70,50,.2);}
+.lbc:hover,.lbc:active{background:var(--c);}
+.lbn{position:absolute;top:.8rem;left:.8rem;font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:rgba(244,240,235,.04);line-height:1;transition:color .4s;}
+.lbc:hover .lbn,.lbc:active .lbn{color:rgba(244,240,235,.1);}
+.lbe{font-size:clamp(1.2rem,3vw,1.7rem);margin-bottom:.5rem;transition:transform .4s cubic-bezier(.34,1.56,.64,1);}
+.lbc:hover .lbe,.lbc:active .lbe{transform:scale(1.25) rotate(-6deg);}
+.lbname{font-family:'Playfair Display',serif;font-size:clamp(.72rem,1.5vw,.95rem);font-style:italic;color:var(--paper);margin-bottom:.25rem;}
+.lbcta{font-size:.44rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(244,240,235,.2);transition:color .3s;}
+.lbc:hover .lbcta,.lbc:active .lbcta{color:var(--red);}
+
+/* VIBE OVERLAY */
+#vt{position:fixed;inset:0;z-index:6000;display:flex;opacity:0;pointer-events:none;transition:opacity .5s ease;}
+#vt.on{opacity:1;pointer-events:all;}
+.vtl{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:3rem;position:relative;overflow:hidden;}
+.vtl::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;}
+.vtl.tex-noise::before{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");}
+.vtl.tex-scan::before{background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px);}
+.vtl.tex-distort::before{background:repeating-linear-gradient(90deg,transparent,transparent 6px,rgba(255,255,255,.02) 6px,rgba(255,255,255,.02) 7px);animation:distS 8s linear infinite;}
+@keyframes distS{to{background-position:100px 0;}}
+.vtl.tex-warm::before{background:radial-gradient(ellipse at 30% 70%,rgba(200,150,80,.08) 0%,transparent 60%);}
+.vtl.tex-cosmic::before{background:repeating-conic-gradient(rgba(255,255,255,.01) 0deg,transparent 1deg,transparent 5deg);animation:cosS 20s linear infinite;}
+@keyframes cosS{to{transform:rotate(360deg);}}
+.vtl.tex-sepia::before{background:linear-gradient(135deg,rgba(180,140,90,.06) 0%,transparent 50%,rgba(180,140,90,.04) 100%);}
+.vt-pp{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.vtp{position:absolute;border-radius:50%;animation:vtpUp linear infinite;opacity:0;}
+@keyframes vtpUp{0%{transform:translateY(100%);opacity:0;}10%{opacity:.7;}90%{opacity:.2;}100%{transform:translateY(-20%) translateX(var(--dx));opacity:0;}}
+.vt-emoji{font-size:5rem;animation:vtFloat 3s ease-in-out infinite;position:relative;z-index:2;}
+@keyframes vtFloat{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-18px) rotate(3deg);}}
+.vtr{width:42%;display:flex;flex-direction:column;justify-content:center;padding:clamp(1.5rem,3vw,3rem);background:rgba(0,0,0,.55);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-left:1px solid rgba(244,240,235,.08);}
+@media(max-width:700px){#vt{flex-direction:column;}.vtl{min-height:44vh;padding:1.5rem;}.vtr{width:100%;padding:1.5rem;}}
+.vtlbl{font-size:.48rem;letter-spacing:.5em;text-transform:uppercase;color:var(--red);margin-bottom:.8rem;}
+.vttitle{font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,6vw,5rem);color:var(--paper);line-height:.9;white-space:pre-line;margin-bottom:1.4rem;}
+.vtpoem{font-family:'Playfair Display',serif;font-size:clamp(.85rem,1.8vw,1.1rem);font-style:italic;color:rgba(244,240,235,.6);line-height:1.8;}
+.vtclose{position:absolute;top:1.2rem;right:1.2rem;background:none;border:1px solid rgba(244,240,235,.2);color:var(--paper);width:40px;height:40px;border-radius:50%;font-size:.85rem;cursor:pointer;transition:all .3s;z-index:10;-webkit-tap-highlight-color:transparent;}
+.vtclose:hover,.vtclose:active{background:rgba(244,240,235,.12);border-color:var(--paper);}
+
+/* ══ S4 WISH TICKETS ══ */
+#s4{background:var(--paper);}
+.s4w{position:absolute;inset:0;display:flex;flex-direction:column;padding:clamp(1.2rem,3.5vw,3.5rem);}
+.s4-top{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:.8rem;border-bottom:2px solid var(--ink);margin-bottom:clamp(.8rem,2vh,1.2rem);flex-shrink:0;}
+.s4-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.6rem,5vw,3.5rem);color:var(--ink);letter-spacing:.04em;}
+.s4-sub{font-size:.48rem;letter-spacing:.4em;text-transform:uppercase;color:var(--silver);}
+.tixg{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;flex:1;overflow:hidden;}
+@media(max-width:700px){.tixg{grid-template-columns:repeat(2,1fr);gap:.6rem;}}
+.tix{border:1px solid rgba(10,10,10,.13);border-radius:3px;padding:1rem .9rem;cursor:pointer;position:relative;overflow:hidden;transition:all .45s cubic-bezier(.25,.46,.45,.94);background:var(--paper);display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(90px,15vh,148px);-webkit-tap-highlight-color:transparent;}
+.tix::before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:2px;background:var(--red);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.77,0,.18,1);}
+.tix:hover::before,.tix:active::before,.tix.open::before{transform:scaleY(1);}
+.tix.open{background:var(--ink);border-color:var(--ink);}
+.tixn{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:rgba(10,10,10,.06);line-height:1;transition:color .4s;}
+.tix.open .tixn{color:rgba(244,240,235,.05);}
+.tixe{font-size:1.1rem;position:absolute;top:.8rem;right:.8rem;}
+.tixlbl{font-size:.44rem;letter-spacing:.35em;text-transform:uppercase;color:var(--silver);transition:color .3s;}
+.tix.open .tixlbl{color:var(--red);}
+.tixwish{font-family:'Playfair Display',serif;font-size:clamp(.68rem,1.3vw,.8rem);font-style:italic;color:var(--paper);line-height:1.55;opacity:0;transform:translateY(6px);transition:all .5s ease .15s;position:absolute;inset:.8rem;display:flex;align-items:center;}
+.tix.open .tixwish{opacity:1;transform:translateY(0);}
+.tixstamp{position:absolute;bottom:.5rem;right:.5rem;width:30px;height:30px;border:1.5px solid rgba(176,48,48,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.34rem;letter-spacing:.05em;text-transform:uppercase;color:rgba(176,48,48,.3);text-align:center;line-height:1.3;opacity:0;transition:opacity .3s ease .35s;}
+.tix.open .tixstamp{opacity:1;}
+.s4pg{margin-top:.7rem;flex-shrink:0;display:flex;align-items:center;gap:1rem;}
+.s4bar{flex:1;height:1px;background:rgba(10,10,10,.1);}
+.s4fill{height:100%;background:var(--red);width:0;transition:width .6s ease;}
+.s4ptxt{font-size:.48rem;letter-spacing:.3em;text-transform:uppercase;color:var(--silver);white-space:nowrap;}
+
+/* CELEB */
+#celeb{position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;opacity:0;pointer-events:none;transition:opacity .6s ease;}
+#celeb.on{opacity:1;pointer-events:all;}
+.celeb-emoji{font-size:3.5rem;animation:cFloat 2s ease-in-out infinite;margin-bottom:1.2rem;}
+@keyframes cFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.celeb-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,7vw,5.5rem);color:var(--paper);line-height:.9;margin-bottom:1rem;}
+.celeb-sub{font-family:'Playfair Display',serif;font-size:clamp(.85rem,2vw,1.1rem);font-style:italic;color:rgba(244,240,235,.5);line-height:1.7;max-width:380px;margin-bottom:2.2rem;}
+.celeb-btn{background:none;border:1px solid rgba(244,240,235,.22);color:rgba(244,240,235,.48);font-family:'Space Grotesk',sans-serif;font-size:.56rem;letter-spacing:.3em;text-transform:uppercase;padding:.8rem 2.2rem;cursor:pointer;transition:all .4s;-webkit-tap-highlight-color:transparent;}
+.celeb-btn:hover,.celeb-btn:active{border-color:var(--red);color:var(--paper);}
+
+/* ══ S5 FINALE ══ */
+#s5{background:var(--ink);overflow:hidden;}
+.s5w{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(1.5rem,5vw,5rem);}
+.s5bg{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,20vw,18rem);color:transparent;-webkit-text-stroke:1px rgba(244,240,235,.04);position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;line-height:1;}
+.s5c{position:relative;z-index:2;width:100%;max-width:700px;}
+.s5-issue{font-size:.52rem;letter-spacing:.5em;text-transform:uppercase;color:var(--red);margin-bottom:1.8rem;}
+.s5-name{font-family:'Playfair Display',serif;font-size:clamp(2.5rem,8vw,7rem);font-style:italic;font-weight:400;line-height:1;color:var(--paper);margin-bottom:1.4rem;min-height:1.2em;}
+.finale-word{display:inline-block;opacity:0;transform:translateY(20px);}
+.sc.active .finale-word{animation:fadeUp .7s cubic-bezier(.16,1,.3,1) both;}
+.s5-tag{font-size:clamp(.52rem,1.2vw,.7rem);letter-spacing:.3em;text-transform:uppercase;color:var(--silver);margin-bottom:2.5rem;}
+.s5-vline{width:1px;height:45px;background:linear-gradient(to bottom,transparent,var(--red));margin:0 auto 2.2rem;}
+.s5-note{font-family:'Playfair Display',serif;font-size:clamp(.8rem,1.6vw,.98rem);font-style:italic;color:rgba(244,240,235,.3);margin-bottom:2.5rem;}
+.s5-btn{background:none;border:1px solid rgba(244,240,235,.18);color:rgba(244,240,235,.42);font-family:'Space Grotesk',sans-serif;font-size:.56rem;letter-spacing:.3em;text-transform:uppercase;padding:.8rem 2.2rem;cursor:pointer;transition:all .4s;-webkit-tap-highlight-color:transparent;}
+.s5-btn:hover,.s5-btn:active{border-color:var(--red);color:var(--paper);}
+
+/* GOLD RAIN */
+.gr{position:fixed;top:-8px;border-radius:50%;pointer-events:none;z-index:9000;animation:grFall linear forwards;}
+@keyframes grFall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+</style>
+</head>
+<body>
+<div id="grain"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-wrap"><span class="ld-ghost">REELA</span><span class="ld-fill">REELA</span></div>
+  <div class="ld-line"></div>
+  <div class="ld-sub">birthday edition · 31 may</div>
+</div>
+
+<!-- ENTRY -->
+<div id="entry" onclick="enterSite()">
+  <div class="e-dots" id="edots"></div>
+  <div class="e-pre">a birthday edition · for</div>
+  <div class="e-name" id="ename"></div>
+  <div class="e-sub">31 may · the myth · the legend · the moment</div>
+  <div class="e-tap">— tap anywhere to enter —</div>
+</div>
+
+<!-- DOTS -->
+<div id="dots">
+  <div class="dot on" onclick="go(0)"></div>
+  <div class="dot" onclick="go(1)"></div>
+  <div class="dot" onclick="go(2)"></div>
+  <div class="dot" onclick="go(3)"></div>
+  <div class="dot" onclick="go(4)"></div>
+  <div class="dot" onclick="go(5)"></div>
+</div>
+
+<!-- SWIPE HINT -->
+<div id="shint"><div class="sh-txt">swipe up</div><div class="sh-line"></div></div>
+
+<!-- SCENES -->
+<div id="scenes">
+
+  <!-- S0 COVER -->
+  <div class="sc active" id="s0">
+    <div class="s0g">
+      <div class="s0l">
+        <div class="s0bg">R</div>
+        <div>
+          <div class="s0-issue a0">Birthday Edition · 31 May</div>
+          <div class="s0-name a1">Reela</div>
+          <div class="s0-sub a2">The Myth<br>The Legend<br>The Moment</div>
+        </div>
+      </div>
+      <div class="s0r">
+        <div class="a0"><div class="s0-date">31<br>MAY</div><div class="s0-rline"></div></div>
+        <div class="s0-rows a2">
+          <div class="s0-row"><span class="s0-lbl">Subject</span><span class="s0-val">Reela — a whole star</span></div>
+          <div class="s0-row"><span class="s0-lbl">Edition</span><span class="s0-val">Birthday · Cinematic</span></div>
+          <div class="s0-row"><span class="s0-lbl">Built by</span><span class="s0-val">someone who actually tried</span></div>
+          <div class="s0-row"><span class="s0-lbl">Scenes</span><span class="s0-val">6 · swipe to navigate</span></div>
+        </div>
+        <div class="s0-hint a3">↓ swipe up to begin</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S1 MESSAGE -->
+  <div class="sc" id="s1">
+    <div class="s1g">
+      <div class="s1l">
+        <div class="s1bg">REAL</div>
+        <div class="s1-tag a0">Chapter I · The Real Message</div>
+        <div class="s1-head a1">even if things haven't been picture‑perfect lately…</div>
+      </div>
+      <div class="s1r a2">
+        <div class="s1-blk"><p class="s1-body">i still remember the exact day a whole star dropped into this timeline. the myth. the legend. the moment — <em>Reela.</em></p></div>
+        <div class="s1-blk"><p class="s1-body">and honestly? <em>glad you exist, buddy.</em> not in a generic way. in a — this timeline is genuinely better with you in it — kind of way.</p></div>
+        <div class="s1-blk"><p class="s1-body">just a little code thing made for you. stay happy. stay <em>exactly who you are.</em></p></div>
+        <div class="s1-sign">— with love, from the keyboard</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 MEMORIES -->
+  <div class="sc" id="s2">
+    <div class="s2w">
+      <div class="s2-top a0">
+        <div class="s2-title">The Memories</div>
+        <div class="s2-sub">Chapter II · the ones that stayed</div>
+      </div>
+      <div class="mem-grid a1">
+
+        <div class="mem-card">
+          <div class="mem-num">01</div>
+          <div>
+            <div class="mem-icon">🔔</div>
+            <div class="mem-headline">the bell incident</div>
+            <div class="mem-body">yad hai jab hum us ghar ki bell baja ke bhaage the — technically <em>tum bhaagi thi,</em> mene toh tumhe rokne ki poori koshish ki. but honestly? maza aya tha. that's it. that's the whole memory.</div>
+          </div>
+          <div class="mem-tag">memory no.01 · unforgettable</div>
+        </div>
+
+        <div class="mem-card">
+          <div class="mem-num">02</div>
+          <div>
+            <div class="mem-icon">🪨</div>
+            <div class="mem-headline">the rock moment</div>
+            <div class="mem-body">me taunt karta rehta tha — <em>"pathar bhi utha sakti ho kya?"</em> — jab tum mukka maarne ki baat karti thi. phir ek din tum ne actually utha liya. like a <em>full superman moment.</em> i had nothing left to say.</div>
+          </div>
+          <div class="mem-tag">memory no.02 · never letting this go</div>
+        </div>
+
+        <div class="mem-card" style="grid-column:1/-1;">
+          <div class="mem-num" style="font-size:clamp(2rem,6vw,5rem);">∞</div>
+          <div>
+            <div class="mem-icon">🎞</div>
+            <div class="mem-headline">countless more…</div>
+            <div class="mem-body">yd dilane ka maqsad kuch bura lagwana ya kuch aur nahi — <em>bas ik din hai khushi ka,</em> isliye be happy. likhne ko bohat kuch tha but i don't want to take more of your time. <em>khush raho. always.</em></div>
+          </div>
+          <div class="mem-tag">and happy birthday, Aarila ♥</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 LOOKBOOK -->
+  <div class="sc" id="s3">
+    <div class="s3w">
+      <div class="s3-top a0">
+        <div class="s3-title">The Feels</div>
+        <div class="s3-hint">Chapter III · tap a vibe</div>
+      </div>
+      <div class="lbg a1">
+        <div class="lbc" onclick="openV(0)"><div class="lbn">01</div><div class="lbe">🌸</div><div class="lbname">spring laughter</div><div class="lbcta">open →</div></div>
+        <div class="lbc" onclick="openV(1)"><div class="lbn">02</div><div class="lbe">✨</div><div class="lbname">midnight talks</div><div class="lbcta">open →</div></div>
+        <div class="lbc" onclick="openV(2)"><div class="lbn">03</div><div class="lbe">🌙</div><div class="lbname">soft chaos</div><div class="lbcta">open →</div></div>
+        <div class="lbc" onclick="openV(3)"><div class="lbn">04</div><div class="lbe">🎀</div><div class="lbname">little wins</div><div class="lbcta">open →</div></div>
+        <div class="lbc" onclick="openV(4)"><div class="lbn">05</div><div class="lbe">🪐</div><div class="lbname">your universe</div><div class="lbcta">open →</div></div>
+        <div class="lbc" onclick="openV(5)"><div class="lbn">06</div><div class="lbe">💌</div><div class="lbname">unsent notes</div><div class="lbcta">open →</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 WISH TICKETS -->
+  <div class="sc" id="s4">
+    <div class="s4w">
+      <div class="s4-top a0">
+        <div class="s4-title">The Wish Wall</div>
+        <div class="s4-sub">Chapter IV · tap to unlock</div>
+      </div>
+      <div class="tixg a1" id="tixg"></div>
+      <div class="s4pg a2">
+        <div class="s4bar"><div class="s4fill" id="s4f"></div></div>
+        <div class="s4ptxt"><span id="oc">0</span> / 6 opened</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 FINALE -->
+  <div class="sc" id="s5">
+    <div class="s5w">
+      <div class="s5bg">REELA</div>
+      <div class="s5c">
+        <div class="s5-issue a0">Final Edition · Birthday 31 May</div>
+        <div class="s5-name a1" id="finaleName"></div>
+        <div class="s5-tag a4">stay happy · stay classy · stay exactly this</div>
+        <div class="s5-vline a5"></div>
+        <div class="s5-note a5">this page was coded with a smile ♥</div>
+        <button class="s5-btn a6" onclick="replay()">↑ replay from start</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- VIBE OVERLAY -->
+<div id="vt">
+  <div class="vtl" id="vtl">
+    <div class="vt-pp" id="vtpp"></div>
+    <div class="vt-emoji" id="vte"></div>
+  </div>
+  <div class="vtr">
+    <div class="vtlbl">The Vibe</div>
+    <div class="vttitle" id="vtt"></div>
+    <div class="vtpoem" id="vtp"></div>
+  </div>
+  <button class="vtclose" onclick="closeV()">✕</button>
+</div>
+
+<!-- CELEB -->
+<div id="celeb">
+  <div class="celeb-emoji">🌟</div>
+  <div class="celeb-title">All 6 Wishes<br>Unlocked</div>
+  <div class="celeb-sub">every single blessing is yours now, Reela. the universe heard every one of them ✨</div>
+  <button class="celeb-btn" onclick="closeceleb()">carry them with you →</button>
+</div>
+
+<script>
+/* ══ AUDIO ══ */
+const AC=window.AudioContext||window.webkitAudioContext;
+let ac;
+function initAC(){if(!ac&&AC){try{ac=new AC();}catch(e){}}}
+['touchstart','mousedown'].forEach(ev=>document.addEventListener(ev,initAC,{once:true}));
+function tone(f,vol,dur,delay){
+  if(!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain();
+    const ib=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);
+    const id=ib.getChannelData(0);
+    for(let i=0;i<id.length;i++)id[i]=(Math.random()*2-1)*Math.pow(1-i/id.length,2.5);
+    const conv=ac.createConvolver();conv.buffer=ib;
+    o.connect(g);g.connect(conv);conv.connect(ac.destination);g.connect(ac.destination);
+    o.type='sine';o.frequency.value=f;
+    const t=ac.currentTime+(delay||0);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.1,t+.02);
+    g.gain.exponentialRampToValueAtTime(.001,t+(dur||.3));
+    o.start(t);o.stop(t+(dur||.3)+.1);
+  }catch(e){}
+}
+const SFX={
+  change:()=>{tone(220,.07,.5);tone(277,.04,.4,.08);},
+  tick:()=>tone(880,.05,.08),
+  open:()=>[440,554,659,880].forEach((f,i)=>tone(f,.07,.3,i*.07)),
+  wish:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.07,.38,i*.08)),
+  finale:()=>[262,330,392,523,659,784].forEach((f,i)=>tone(f,.08,.55,i*.1)),
+  chime:()=>[1047,1319,1568,2093].forEach((f,i)=>tone(f,.06,.45,i*.12)),
+  celeb:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.09,.5,i*.08));setTimeout(()=>[784,988,1175].forEach((f,i)=>tone(f,.07,.4,i*.1)),600);}
+};
+
+/* ══ ENTRY SCREEN ══ */
+const ecols=['#b03030','#b8935a','#f4f0eb'];
+const edEl=document.getElementById('edots');
+for(let i=0;i<20;i++){
+  const p=document.createElement('div');p.className='edot';
+  const s=Math.random()*3+1;
+  p.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;background:${ecols[Math.floor(Math.random()*3)]};--dx:${(Math.random()-.5)*60}px;animation-duration:${Math.random()*8+7}s;animation-delay:${Math.random()*6}s;`;
+  edEl.appendChild(p);
+}
+const enEl=document.getElementById('ename');
+'REELA'.split('').forEach((ch,i)=>{
+  const s=document.createElement('span');s.textContent=ch;
+  s.style.animation=`ldUp .7s cubic-bezier(.16,1,.3,1) both ${.5+i*.15}s`;
+  enEl.appendChild(s);
+});
+function enterSite(){
+  initAC();SFX.chime();
+  document.getElementById('entry').classList.add('out');
+  setTimeout(()=>{
+    document.getElementById('entry').style.display='none';
+    document.getElementById('shint').classList.add('show');
+  },1000);
+}
+
+/* ══ LOADER ══ */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    SFX.chime();
+    document.getElementById('loader').classList.add('out');
+    setTimeout(()=>document.getElementById('loader').style.display='none',900);
+  },2700);
+});
+
+/* ══ SCENE MANAGER ══ */
+const SCS=Array.from(document.querySelectorAll('.sc'));
+const DOTS=Array.from(document.querySelectorAll('.dot'));
+const N=SCS.length;
+let curS=0,busy=false;
+
+function go(n){
+  if(n===curS||busy||n<0||n>=N)return;
+  busy=true;initAC();SFX.change();
+  SCS[curS].classList.remove('active');SCS[curS].classList.add('prev');
+  DOTS[curS].classList.remove('on');
+  const prev=curS;curS=n;
+  SCS[curS].classList.remove('prev');SCS[curS].classList.add('active');
+  DOTS[curS].classList.add('on');
+  setTimeout(()=>{SCS[prev].classList.remove('prev');busy=false;},900);
+  document.getElementById('shint').classList.toggle('show',curS<N-1);
+  if(curS===N-1)setTimeout(()=>{buildFinale();SFX.finale();},400);
+}
+
+/* finale word reveal */
+let fBuilt=false;
+function buildFinale(){
+  if(fBuilt)return;fBuilt=true;
+  const el=document.getElementById('finaleName');
+  const words=['Stay','you,','Reela','✨'];
+  words.forEach((w,i)=>{
+    if(i===2)el.appendChild(document.createElement('br'));
+    const sp=document.createElement('span');
+    sp.className='finale-word';
+    sp.textContent=w+(i<words.length-1?' ':'');
+    sp.style.animationDelay=(.3+i*.38)+'s';
+    el.appendChild(sp);
+  });
+}
+
+/* ══ WHEEL / TOUCH / KEYS ══ */
+let lastT=0;
+window.addEventListener('wheel',e=>{
+  if(document.getElementById('vt').classList.contains('on'))return;
+  const now=Date.now();if(now-lastT<700)return;lastT=now;
+  go(curS+(e.deltaY>0?1:-1));
+},{passive:true});
+
+let ts=0;
+document.addEventListener('touchstart',e=>{if(!document.getElementById('vt').classList.contains('on'))ts=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(document.getElementById('vt').classList.contains('on'))return;
+  const dy=ts-e.changedTouches[0].clientY;
+  if(Math.abs(dy)>45)go(curS+(dy>0?1:-1));
+},{passive:true});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowRight')go(curS+1);
+  if(e.key==='ArrowUp'||e.key==='ArrowLeft')go(curS-1);
+});
+
+/* ══ VIBES ══ */
+const vibes=[
+  {e:'🌸',t:'SPRING\nLAUGHTER',p:'where every laugh echoes a little longer…',bg:'radial-gradient(ellipse at 40% 60%,rgba(180,60,70,.4) 0%,#100508 70%)',pc:'#c04050',tx:'tex-noise'},
+  {e:'✨',t:'MIDNIGHT\nTALKS',p:'3am conversations that feel like forever…',bg:'radial-gradient(ellipse at 50% 35%,rgba(30,40,120,.7) 0%,#03040e 70%)',pc:'#4060d0',tx:'tex-scan'},
+  {e:'🌙',t:'SOFT\nCHAOS',p:'beautifully messy, wonderfully you…',bg:'radial-gradient(ellipse at 60% 50%,rgba(80,50,130,.42) 0%,#090610 70%)',pc:'#8060c0',tx:'tex-distort'},
+  {e:'🎀',t:'LITTLE\nWINS',p:'the small moments that quietly change everything…',bg:'radial-gradient(ellipse at 50% 60%,rgba(160,100,40,.38) 0%,#100c06 70%)',pc:'#c09050',tx:'tex-warm'},
+  {e:'🪐',t:'YOUR\nUNIVERSE',p:'a whole universe lives inside you, Reela…',bg:'radial-gradient(ellipse at 45% 45%,rgba(20,90,90,.48) 0%,#040e0e 70%)',pc:'#30b0b0',tx:'tex-cosmic'},
+  {e:'💌',t:'UNSENT\nNOTES',p:'words that never left, but were always felt…',bg:'radial-gradient(ellipse at 50% 55%,rgba(120,90,50,.38) 0%,#0e0a06 70%)',pc:'#c0a070',tx:'tex-sepia'},
+];
+function openV(i){
+  initAC();SFX.open();
+  const v=vibes[i];
+  const vtl=document.getElementById('vtl');
+  vtl.style.background=v.bg;vtl.className='vtl '+v.tx;
+  document.getElementById('vte').textContent=v.e;
+  document.getElementById('vtt').textContent=v.t;
+  document.getElementById('vtp').textContent=v.p;
+  const pp=document.getElementById('vtpp');pp.innerHTML='';
+  for(let k=0;k<25;k++){
+    const el=document.createElement('div');el.className='vtp';
+    const s=Math.random()*3+1;
+    el.style.cssText=`left:${Math.random()*100}%;bottom:0;width:${s}px;height:${s}px;background:${v.pc};--dx:${(Math.random()-.5)*80}px;animation-duration:${Math.random()*6+5}s;animation-delay:${Math.random()*4}s;`;
+    pp.appendChild(el);
+  }
+  document.getElementById('vt').classList.add('on');
+}
+function closeV(){SFX.tick();document.getElementById('vt').classList.remove('on');}
+document.getElementById('vt').addEventListener('click',e=>{if(e.target===document.getElementById('vt'))closeV();});
+
+/* ══ WISH TICKETS ══ */
+const wishes=[
+  {e:'✨',w:'may your mood swings just swing away… far, far into the distance'},
+  {e:'💫',w:"you're the main character — just make it sustainable and iconic"},
+  {e:'🐆',w:'nothing to overthink… just be a sherni and chill'},
+  {e:'📸',w:'may you become the most followed influencer one day'},
+  {e:'🌙',w:'stay a little delulu… but in a healing, manifesting kind of way'},
+  {e:'🌠',w:'wishing you a beautiful year — like a wish made on a falling star'},
+];
+let oc=0;
+const tg=document.getElementById('tixg');
+wishes.forEach((w,i)=>{
+  const t=document.createElement('div');t.className='tix';
+  t.innerHTML=`<div class="tixn">0${i+1}</div><div class="tixe">${w.e}</div><div class="tixlbl">wish no.0${i+1}</div><div class="tixwish">${w.w}</div><div class="tixstamp">opened<br>31 may</div>`;
+  t.addEventListener('click',()=>{
+    if(t.classList.contains('open'))return;
+    initAC();SFX.wish();
+    t.classList.add('open');oc++;
+    document.getElementById('oc').textContent=oc;
+    document.getElementById('s4f').style.width=(oc/6*100)+'%';
+    if(oc===6)setTimeout(triggerCeleb,400);
+  });
+  tg.appendChild(t);
+});
+function triggerCeleb(){
+  initAC();SFX.celeb();goldRain();
+  setTimeout(()=>document.getElementById('celeb').classList.add('on'),300);
+}
+function closeceleb(){SFX.tick();document.getElementById('celeb').classList.remove('on');}
+function goldRain(){
+  for(let r=0;r<90;r++){
+    setTimeout(()=>{
+      const p=document.createElement('div');p.className='gr';
+      const s=Math.random()*3+1;
+      p.style.cssText=`left:${Math.random()*100}vw;width:${s}px;height:${s}px;background:${Math.random()>.5?'#b8935a':'#e8b4b8'};animation-duration:${Math.random()*1.5+1.2}s;`;
+      document.body.appendChild(p);setTimeout(()=>p.remove(),2800);
+    },r*28);
+  }
+}
+function replay(){SFX.tick();setTimeout(()=>location.reload(),300);}
+</script>
+</body>
+</html>
+HTMLEOF
+echo "done"
+ 
